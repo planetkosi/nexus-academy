@@ -4,28 +4,82 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Nexus Academy</title>
-  <link rel="stylesheet" href="https://pyscript.net/releases/2025.11.2/core.css" />
-  <script type="module" src="https://pyscript.net/releases/2025.11.2/core.js"></script>
+  <!-- COOP/COEP shim: shared memory needs a cross-origin isolated page on static hosts -->
+  <script src="coi-serviceworker.min.js"></script>
   <style>
     :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
     body {
-      margin: 0; background: #0d1117; color: #c9d1d9;
+      margin: 0; background: #0d1117; color: #c9d1d9; min-height: 100vh;
       font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      display: flex; flex-direction: column;
     }
     header { padding: 14px 18px 4px; }
     header h1 { margin: 0; font-size: 18px; }
     header p { margin: 4px 0 0; font-size: 12px; color: #8b949e; }
     a { color: #58a6ff; }
-    .term-wrap { padding: 12px 18px 18px; }
+    main {
+      flex: 1; margin: 12px 18px 18px; display: flex; flex-direction: column;
+      background: #010409; border: 1px solid #30363d; border-radius: 8px;
+      overflow: hidden;
+    }
+    #out {
+      flex: 1; margin: 0; padding: 14px; overflow-y: auto; white-space: pre-wrap;
+      font-size: 14px; line-height: 1.45; color: #7ee787;
+    }
+    #prompt-form {
+      display: flex; gap: 8px; padding: 10px 14px;
+      border-top: 1px solid #30363d; background: #0d1117;
+    }
+    #prompt-form .arrow { color: #7ee787; }
+    #line {
+      flex: 1; background: transparent; border: 0; outline: none;
+      color: #e6edf3; font: inherit; font-size: 14px; caret-color: #7ee787;
+    }
   </style>
 </head>
 <body>
   <header>
     <h1>Nexus Academy</h1>
-    <p>A text-based RPG in Python - <a href="https://github.com/planetkosi/nexus-academy">source on GitHub</a>. Type your answers in the terminal below.</p>
+    <p>A text-based RPG in Python - <a href="https://github.com/planetkosi/nexus-academy">source on GitHub</a>. Type your answers below and press Enter.</p>
   </header>
-  <div class="term-wrap">
-    <script type="mpy" terminal src="main.py"></script>
-  </div>
+  <main>
+    <pre id="out"></pre>
+    <form id="prompt-form" autocomplete="off">
+      <span class="arrow">&gt;</span>
+      <input id="line" type="text" autofocus spellcheck="false" aria-label="Terminal input" />
+    </form>
+  </main>
+  <script>
+    const sab = new SharedArrayBuffer(65536);
+    const flag = new Int32Array(sab, 0, 2); // [ready, length]
+    const data = new Uint8Array(sab, 8);
+
+    const out = document.getElementById('out');
+    const line = document.getElementById('line');
+    const form = document.getElementById('prompt-form');
+
+    const worker = new Worker('worker.js', { type: 'module' });
+    worker.onmessage = (event) => {
+      const msg = event.data;
+      if (msg.type === 'out') {
+        out.textContent += msg.text;
+        out.scrollTop = out.scrollHeight;
+      }
+    };
+    worker.postMessage({ type: 'init', sab });
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const encoded = new TextEncoder().encode(line.value);
+      const length = Math.min(encoded.length, data.length - 1);
+      data.set(encoded.slice(0, length));
+      Atomics.store(flag, 1, length);
+      Atomics.store(flag, 0, 1);
+      Atomics.notify(flag, 0);
+      line.value = '';
+      line.focus();
+    });
+  </script>
 </body>
 </html>

@@ -15,7 +15,7 @@ Or play it in the browser: **https://planetkosi.github.io/nexus-academy/** (or o
 ## What's in here
 
 - `main.py` - the whole game: classes, attacks, enemies, battle loop and the opening story
-- `index.html` - the browser version (PyScript runs the same `main.py` in your browser)
+- `index.html` + `worker.js` - the browser version: runs the same `main.py` in a Pyodide worker with an in-page terminal
 
 ## Status
 
