@@ -10,9 +10,12 @@ You pick a hero name and a class - Knight, Mage, Rogue or Archer - each with its
 python main.py
 ```
 
+Or play it in the browser: **https://planetkosi.github.io/nexus-academy/** (or open `index.html` through any static server, e.g. `python -m http.server`).
+
 ## What's in here
 
 - `main.py` - the whole game: classes, attacks, enemies, battle loop and the opening story
+- `index.html` - the browser version (PyScript runs the same `main.py` in your browser)
 
 ## Status
 
